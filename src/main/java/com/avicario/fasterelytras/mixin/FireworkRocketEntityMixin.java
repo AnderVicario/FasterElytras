@@ -2,7 +2,6 @@ package com.avicario.fasterelytras.mixin;
 
 import com.avicario.fasterelytras.config.FlightConfig;
 import com.avicario.fasterelytras.utility.MathUtil;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.phys.Vec3;
@@ -11,7 +10,8 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.ModifyArg;
+import org.spongepowered.asm.mixin.injection.ModifyArgs;
+import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 
 @Mixin(FireworkRocketEntity.class)
 public class FireworkRocketEntityMixin {
@@ -22,15 +22,15 @@ public class FireworkRocketEntityMixin {
     @Unique
     private FlightConfig configInstance = FlightConfig.getOrCreateInstance();
 
-    @ModifyArg(
+    @ModifyArgs(
             method = "tick",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/world/entity/LivingEntity;setDeltaMovement(Lnet/minecraft/world/phys/Vec3;)V",
+                    target = "Lnet/minecraft/world/entity/LivingEntity;addDeltaMovement(DDD)V",
                     ordinal = 0
             )
     )
-    private Vec3 modifyRocketBoostVelocity(Vec3 originalVelocity) {
+    private void modifyRocketBoostVelocity(Args args) {
         if (attachedToEntity != null && attachedToEntity.isFallFlying()) {
             Vec3 shooterRotation = attachedToEntity.getLookAngle();
             Vec3 shooterVelocity = attachedToEntity.getDeltaMovement();
@@ -46,10 +46,12 @@ public class FireworkRocketEntityMixin {
                 double curveStart = configInstance.getMinHeight();
                 double curveEnd = configInstance.getMaxHeight();
 
-                double altitudeCalculatedSpeed = Mth.clamp(
-                        MathUtil.getLinealValue(curveStart, minSpeed, curveEnd, maxSpeed, shooterAltitude),
+                double altitudeCalculatedSpeed = Math.max(
                         minSpeed,
-                        maxSpeed
+                        Math.min(
+                                MathUtil.getLinealValue(curveStart, minSpeed, curveEnd, maxSpeed, shooterAltitude),
+                                maxSpeed
+                        )
                 );
 
                 speedMultiplier = 0.0000006453840919839 * Math.pow(altitudeCalculatedSpeed, 2) +
@@ -63,13 +65,9 @@ public class FireworkRocketEntityMixin {
                         0.202377;
             }
 
-            return shooterVelocity.add(
-                    shooterRotation.x * 0.1 + (shooterRotation.x * speedMultiplier - shooterVelocity.x) * 0.5,
-                    shooterRotation.y * 0.1 + (shooterRotation.y * speedMultiplier - shooterVelocity.y) * 0.5,
-                    shooterRotation.z * 0.1 + (shooterRotation.z * speedMultiplier - shooterVelocity.z) * 0.5
-            );
-        } else {
-            return originalVelocity;
+            args.set(0, shooterRotation.x * 0.1 + (shooterRotation.x * speedMultiplier - shooterVelocity.x) * 0.5);
+            args.set(1, shooterRotation.y * 0.1 + (shooterRotation.y * speedMultiplier - shooterVelocity.y) * 0.5);
+            args.set(2, shooterRotation.z * 0.1 + (shooterRotation.z * speedMultiplier - shooterVelocity.z) * 0.5);
         }
     }
 }

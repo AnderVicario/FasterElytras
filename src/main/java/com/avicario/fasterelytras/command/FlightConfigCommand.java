@@ -2,14 +2,14 @@ package com.avicario.fasterelytras.command;
 
 import com.avicario.fasterelytras.config.FlightConfig;
 import com.mojang.brigadier.Command;
-import com.mojang.brigadier.arguments.BoolArgumentType;
-import com.mojang.brigadier.arguments.DoubleArgumentType;
+import net.minecraft.commands.arguments.BooleanArgument;
+import net.minecraft.commands.arguments.DoubleArgument;
 import com.mojang.brigadier.context.CommandContext;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.players.PlayerList;
 
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
@@ -19,38 +19,26 @@ public class FlightConfigCommand {
     public static void register() {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
             dispatcher.register(literal("fasterelytras")
-                    .requires(source -> {
-                        // 1. Permite la consola (útil para scripts)
-                        if (!source.isPlayer()) {
-                            return true; // O source.hasPermissionLevel(4) para restringir
-                        }
-
-                        // 2. Para jugadores, verificar si es operador nivel 2+
-                        ServerPlayer player = source.getPlayer();
-                        if (player == null) return false;
-
-                        PlayerList pm = source.getServer().getPlayerList();
-                        return pm.isOp(player.nameAndId());
-                    }) // Solo ops pueden usar estos comandos
+                    .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS)) // Solo consola y ops nivel 2+
                     .then(literal("config")
                             .then(literal("show")
                                     .executes(FlightConfigCommand::showConfig))
                             .then(literal("set")
                                     .then(literal("altitudeDeterminesSpeed")
-                                            .then(argument("value", BoolArgumentType.bool())
-                                                    .executes(context -> setAltitudeDeterminesSpeed(context, BoolArgumentType.getBool(context, "value")))))
+                                            .then(argument("value", BooleanArgument.bool())
+                                                    .executes(context -> setAltitudeDeterminesSpeed(context, BooleanArgument.getBool(context, "value")))))
                                     .then(literal("minSpeed")
-                                            .then(argument("value", DoubleArgumentType.doubleArg(0))
-                                                    .executes(context -> setMinSpeed(context, DoubleArgumentType.getDouble(context, "value")))))
+                                            .then(argument("value", DoubleArgument.doubleArg(0))
+                                                    .executes(context -> setMinSpeed(context, DoubleArgument.getDouble(context, "value")))))
                                     .then(literal("maxSpeed")
-                                            .then(argument("value", DoubleArgumentType.doubleArg(0))
-                                                    .executes(context -> setMaxSpeed(context, DoubleArgumentType.getDouble(context, "value")))))
+                                            .then(argument("value", DoubleArgument.doubleArg(0))
+                                                    .executes(context -> setMaxSpeed(context, DoubleArgument.getDouble(context, "value")))))
                                     .then(literal("minHeight")
-                                            .then(argument("value", DoubleArgumentType.doubleArg(0))
-                                                    .executes(context -> setMinHeight(context, DoubleArgumentType.getDouble(context, "value")))))
+                                            .then(argument("value", DoubleArgument.doubleArg(0))
+                                                    .executes(context -> setMinHeight(context, DoubleArgument.getDouble(context, "value")))))
                                     .then(literal("maxHeight")
-                                            .then(argument("value", DoubleArgumentType.doubleArg(0))
-                                                    .executes(context -> setMaxHeight(context, DoubleArgumentType.getDouble(context, "value"))))))
+                                            .then(argument("value", DoubleArgument.doubleArg(0))
+                                                    .executes(context -> setMaxHeight(context, DoubleArgument.getDouble(context, "value"))))))
                             .then(literal("reset")
                                     .executes(FlightConfigCommand::resetConfig))
                     ));

@@ -18,7 +18,7 @@ public class FasterelytrasClient implements ClientModInitializer {
     public void onInitializeClient() {
         HudElementRegistry.addLast(
                 Identifier.fromNamespaceAndPath("fasterelytras", "hud_text"),
-                (context, tickCounter) -> {
+                context -> {
                     Minecraft client = Minecraft.getInstance();
                     FlightConfig config = FlightConfig.getOrCreateInstance();
 
